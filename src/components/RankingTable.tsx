@@ -5,10 +5,10 @@ import { percent, signed } from '../lib/format'
 import type { Scope, StuntingRow, Year } from '../types'
 import { InfoPopover } from './InfoPopover'
 
-interface Props { rows: StuntingRow[]; all: StuntingRow[]; year: Year; scope: Scope; selected: string | null; onSelect: (code: string) => void }
+interface Props { rows: StuntingRow[]; all: StuntingRow[]; year: Year; scope: Scope; selected: string | null; onSelect: (code: string) => void; searchable?: boolean }
 type Sort = 'prevalence' | 'target' | 'change'
 export const DEFAULT_ROWS = 5
-export function RankingTable({ rows, all, year, scope, selected, onSelect }: Props) {
+export function RankingTable({ rows, all, year, scope, selected, onSelect, searchable = true }: Props) {
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
   const [sort, setSort] = useState<Sort>('prevalence')
@@ -53,7 +53,7 @@ export function RankingTable({ rows, all, year, scope, selected, onSelect }: Pro
   function sortIcon(key: Sort) { return sort === key ? descending ? <ArrowDown size={12} /> : <ArrowUp size={12} /> : <ArrowUpDown size={12} /> }
   return <section className="panel ranking-panel" aria-labelledby="ranking-title">
     <div className="ranking-heading"><h2 id="ranking-title">Peringkat Wilayah <span>({rankingTitle(sort, descending, year)})</span></h2><InfoPopover label="Keterangan tabel"><p>Target: selisih dari 14%</p><p>pp = poin persentase</p><p>Peringkat berdasarkan cakupan filter</p><p>{K6_NOTE}</p></InfoPopover></div>
-    <div className="table-toolbar"><div className="search-wrap"><Search size={15} aria-hidden="true" /><input aria-label="Cari wilayah" placeholder="Cari kabupaten / kota…" value={query} onChange={e => setQuery(e.target.value)} /></div>{rows.length > DEFAULT_ROWS && <button className="text-button" onClick={() => setShowAll(!showAll)}>{showAll ? `Tampilkan ${DEFAULT_ROWS} besar` : `Lihat semua (${rows.length})`}</button>}</div>
+    <div className="table-toolbar">{searchable ? <div className="search-wrap"><Search size={15} aria-hidden="true" /><input aria-label="Cari wilayah" placeholder="Cari kabupaten / kota…" value={query} onChange={e => setQuery(e.target.value)} /></div> : <span />}{rows.length > DEFAULT_ROWS && <button className="text-button" onClick={() => setShowAll(!showAll)}>{showAll ? `Tampilkan ${DEFAULT_ROWS} besar` : `Lihat semua (${rows.length})`}</button>}</div>
     <div ref={scroller} className={`table-scroll ${showAll ? 'expanded' : ''}`} tabIndex={0} aria-label="Tabel peringkat wilayah, dapat digulir">
       <table><thead><tr><th scope="col" className="rank-col"><span className="th-label"><span className="th-line">Peringkat</span> <span className="th-line">prevalensi</span></span></th><th scope="col">Kabupaten/Kota</th><th scope="col" aria-sort={sort === 'prevalence' ? descending ? 'descending' : 'ascending' : 'none'}><button onClick={() => sortBy('prevalence')}>Prevalensi {sortIcon('prevalence')}</button></th><th scope="col" aria-sort={sort === 'target' ? descending ? 'descending' : 'ascending' : 'none'}><button onClick={() => sortBy('target')} title="Selisih prevalensi terhadap target 14%">Target {sortIcon('target')}</button></th><th scope="col" aria-sort={sort === 'change' ? descending ? 'descending' : 'ascending' : 'none'}><button onClick={() => sortBy('change')} title="Prevalensi 2022 dikurangi prevalensi 2019, tidak bergantung pada tahun yang dipilih"><span className="th-label"><span className="th-line">Perubahan</span> <span className="th-line">2019→2022</span></span> {sortIcon('change')}</button></th></tr></thead>
         <tbody>{visible.map(row => {

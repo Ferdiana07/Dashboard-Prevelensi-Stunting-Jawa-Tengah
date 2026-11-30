@@ -7,8 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     rolldownOptions: {
-      // Dua halaman: dashboard (/) dan formulir uji pengguna (/uji/).
-      input: { main: resolve(import.meta.dirname, 'index.html'), uji: resolve(import.meta.dirname, 'uji/index.html') },
+      // Tiga halaman: dashboard versi saat uji (/), formulir uji pengguna (/uji/), dan dashboard versi revisi (/revisi/).
+      input: { main: resolve(import.meta.dirname, 'index.html'), uji: resolve(import.meta.dirname, 'uji/index.html'), revisi: resolve(import.meta.dirname, 'revisi/index.html') },
       output: {
         codeSplitting: {
           groups: [
