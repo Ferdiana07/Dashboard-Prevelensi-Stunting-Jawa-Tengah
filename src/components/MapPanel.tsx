@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { geoIdentity, geoPath } from 'd3-geo'
 import { select } from 'd3-selection'
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
@@ -7,13 +7,15 @@ import type { FeatureCollection, MultiPolygon, Polygon } from 'geojson'
 import { CATEGORIES, category, K6_LABEL, k6Change, TARGET } from '../lib/calculations'
 import { percent, signed } from '../lib/format'
 import { labelText, layoutLabels, lowCategoryRows, type Box, type LabelInput } from '../lib/mapLabels'
-import type { Boundaries, StuntingRow, Year } from '../types'
+import type { AreaType, Boundaries, StuntingRow, Year } from '../types'
 import { CategoryLegend, CategoryPatterns } from './visuals/Encoding'
 import { CursorTooltip } from './map/CursorTooltip'
 
 const VIEW: Box = { x: 4, y: 4, width: 752, height: 432 }
 const INSET: Box = { x: 15, y: 12, width: 145, height: 110 }
-interface Props { boundaries: Boundaries; rows: StuntingRow[]; all: StuntingRow[]; year: Year; selected: string | null; onSelect: (code: string) => void; resetKey: number; detailName: string | null; onShowDetails: (event: React.MouseEvent) => void }
+interface Props { boundaries: Boundaries; rows: StuntingRow[]; all: StuntingRow[]; year: Year; selected: string | null; onSelect: (code: string) => void; resetKey: number; detailName: string | null; onShowDetails: (event: React.MouseEvent) => void
+  // Versi revisi: sorot satu tipe wilayah, keterangan titik kota di legenda, subjudul dan panel di bawah kanvas.
+  highlightType?: AreaType | null; cityLegend?: boolean; subtitle?: ReactNode; help?: string; children?: ReactNode }
 function partition(boundaries: Boundaries) {
   const main: Boundaries = { type: 'FeatureCollection', features: [] }
   const islands: Boundaries = { type: 'FeatureCollection', features: [] }
@@ -27,7 +29,7 @@ function partition(boundaries: Boundaries) {
   return { main, islands }
 }
 
-export function MapPanel({ boundaries, rows, all, year, selected, onSelect, resetKey, detailName, onShowDetails }: Props) {
+export function MapPanel({ boundaries, rows, all, year, selected, onSelect, resetKey, detailName, onShowDetails, highlightType = null, cityLegend = false, subtitle, help, children }: Props) {
   const prefix = `map-${useId().replace(/:/g, '')}`
   const svg = useRef<SVGSVGElement>(null)
   const layer = useRef<SVGGElement>(null)
@@ -124,7 +126,8 @@ export function MapPanel({ boundaries, rows, all, year, selected, onSelect, rese
       const name = yearRows.find(row => row.code === code)?.name ?? code
       const d = draw(feature) ?? undefined
       const kind = row ? category(row.prevalence) : null
-      return <g key={code}><path d={d} data-region={inset ? undefined : code}
+      const dimmed = highlightType !== null && yearRows.find(item => item.code === code)?.type !== highlightType
+      return <g key={code} className={dimmed ? 'map-dimmed' : undefined}><path d={d} data-region={inset ? undefined : code}
         className={`map-region ${selected === code ? 'selected' : ''} ${row ? '' : 'out-of-scope'}`}
         fill={row ? CATEGORIES[category(row.prevalence)].color : '#e2e5e9'}
         role="button" tabIndex={0} aria-label={`${name}${inset ? ', Kepulauan Karimunjawa' : ''}, ${row ? percent(row.prevalence) : 'di luar cakupan'}, ${year}`}
@@ -138,7 +141,7 @@ export function MapPanel({ boundaries, rows, all, year, selected, onSelect, rese
     })
   }
   return <section className="panel map-panel" aria-labelledby="map-title">
-    <div className="map-heading"><div><h2 id="map-title">Peta Prevalensi Stunting</h2><p>Kabupaten/Kota di Jawa Tengah ({year})</p></div></div>
+    <div className="map-heading"><div><h2 id="map-title">Peta Prevalensi Stunting</h2><p>Kabupaten/Kota di Jawa Tengah ({year}){subtitle}</p></div></div>
     <div className="map-canvas">
       <svg ref={svg} viewBox="0 0 760 440" aria-label={`Peta interaktif prevalensi stunting Jawa Tengah ${year}`}>
         <CategoryPatterns prefix={prefix} />
@@ -154,7 +157,7 @@ export function MapPanel({ boundaries, rows, all, year, selected, onSelect, rese
             const code = feature.properties.kode_wilayah
             const row = byCode.get(code)
             const [cx, cy] = path.centroid(feature)
-            return <g key={code}><circle cx={cx} cy={cy} r={6} className={`city-marker ${selected === code ? 'selected' : ''}`} fill={row ? CATEGORIES[category(row.prevalence)].color : '#e2e5e9'}
+            return <g key={code} className={highlightType === 'Kabupaten' ? 'map-dimmed' : undefined}><circle cx={cx} cy={cy} r={6} className={`city-marker ${selected === code ? 'selected' : ''}`} fill={row ? CATEGORIES[category(row.prevalence)].color : '#e2e5e9'}
               role="button" tabIndex={0} aria-label={`Titik ${feature.properties.wilayah}`} aria-pressed={selected === code} aria-describedby={hover?.code === code ? `${prefix}-tooltip` : undefined} onClick={() => { setHover(null); onSelect(code) }}
               onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(code) } if (e.key === 'Escape') setHover(null) }} onFocus={e => focus(code, e.currentTarget)} onBlur={() => setHover(null)}
               onPointerMove={e => { if (e.pointerType !== 'touch') show(code, e.clientX, e.clientY) }} onPointerLeave={() => setHover(null)} />
@@ -178,6 +181,7 @@ export function MapPanel({ boundaries, rows, all, year, selected, onSelect, rese
         <span className="tooltip-hint">Klik untuk melihat detail wilayah</span>
       </CursorTooltip>}
     </div>
-    <div className="map-footer"><div className="legend-heading"><h3>Prevalensi Stunting</h3>{detailName && <a className="panel-link detail-link" href="#details-title" onClick={onShowDetails}>Detail {detailName} ↓</a>}</div><CategoryLegend className="map-legend" counts={{ achieved: rows.filter(row => category(row.prevalence) === 'achieved').length, moderate: rows.filter(row => category(row.prevalence) === 'moderate').length, high: rows.filter(row => category(row.prevalence) === 'high').length }} /><p className="map-help">Klik wilayah untuk detail · Geser peta untuk menjelajah · Titik menandai kota</p></div>
+    {children}
+    <div className="map-footer"><div className="legend-heading"><h3>Prevalensi Stunting</h3>{detailName && <a className="panel-link detail-link" href="#details-title" onClick={onShowDetails}>Detail {detailName} ↓</a>}</div><CategoryLegend className="map-legend" counts={{ achieved: rows.filter(row => category(row.prevalence) === 'achieved').length, moderate: rows.filter(row => category(row.prevalence) === 'moderate').length, high: rows.filter(row => category(row.prevalence) === 'high').length }} />{cityLegend && <div className="city-legend"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="#fff" stroke="#28333e" strokeWidth="1.4" /></svg><span><strong>Titik = kota</strong> ({yearRows.filter(row => row.type === 'Kota').length} kota); wilayah tanpa titik = kabupaten</span></div>}<p className="map-help">{help ?? 'Klik wilayah untuk detail · Geser peta untuk menjelajah · Titik menandai kota'}</p></div>
   </section>
 }

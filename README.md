@@ -239,6 +239,22 @@ Hasil pemeriksaan implementasi tercatat dalam [VALIDATION.md](VALIDATION.md): **
 
 Formulir uji tersedia di **`/uji/`** pada situs yang sama (mis. `http://127.0.0.1:5173/uji/`). Satu sesi berisi profil dan persona, pernyataan kesediaan sukarela, Visual Reverse-Mapping Test pada tiga diagram tersamar, dua tugas per persona pada dashboard asli (stopwatch, pemeriksaan cross-filter, penghitung klik), serta SUS. Hasil dikirim ke Google Sheet yang menghitung Acc_E2E, Decode Latency, Fleiss' κ, modus, Task Completion, Time-on-Task, Error, SUS, dan komparasi persona secara otomatis. Instrumen, kunci, dan cara memasang Google Sheet ada di [docs/pengujian](docs/pengujian/README.md). Tes `tests/unit/uji.test.ts` dan `tests/e2e/uji.spec.ts` memeriksa skor SUS, kunci terhadap CSV, dan alur kedua persona.
 
+### Versi revisi hasil uji pengguna (`/revisi/`)
+
+Uji pengguna 24–29 November 2026 (23 responden, Persona B) menghasilkan Laporan Pengujian Visual (Level 3) dan Laporan Pengujian Kinerja (Level 4). Rekomendasi kedua laporan diterapkan di **`/revisi/`** (mis. `http://127.0.0.1:5173/revisi/`). Dashboard di `/` sengaja tidak diubah karena itulah versi yang diuji, sehingga keduanya dapat dibandingkan.
+
+| Temuan uji | Perubahan di `/revisi/` |
+| --- | --- |
+| D3 Acc_E2E 65,2%: batang kota–kabupaten memakai hue kategori risiko yang sama dengan peta | Warna identitas netral untuk kota dan kabupaten; kalimat selisih langsung di grafik ("Kabupaten lebih tinggi 1,0 pp daripada kota pada 2021"); keterangan "batang = rata-rata prevalensi kelompok" |
+| B2: 45 jawaban salah, 19 klik tanpa respons pada batang yang tidak dapat diklik | Chip tahun yang mencolok dan berkedip saat tahun berganti; tooltip "Kabupaten, 2021: 20,1%"; klik batang atau tombol legenda menyorot kelompok itu di peta |
+| B1: median 68 s karena grafik tren di bawah lipatan layar | Klik wilayah menampilkan ringkasan 2019 → 2021 → 2022 dengan panah arah dan kesimpulan 2021→2022 di bawah peta; tombol "Lihat tren lengkap" menggulir ke grafik tren dan menyorotnya |
+| Kotak cari hanya dipakai 1/23 responden | Pencarian dengan saran otomatis dipindah ke bilah filter; hasil disorot di peta, tabel, dan ringkasan |
+| SUS Q10/Q2 terendah (perlu banyak belajar) | Petunjuk tiga langkah di bawah judul (dapat ditutup); subjudul peta menyebut wilayah tertinggi |
+| 3 responden membaca titik peta sebagai kota vs kabupaten | Legenda "Titik = kota (6 kota)" |
+| Layar < 1.100 px: SUS 56,2 vs 75,7 | Kotak cari di baris sendiri, target sentuh 40 px, catatan tata letak satu kolom |
+
+Kode revisi ada di `src/revisi/` (komponen baru dan `revisi.css`); `App` menerima prop `revised`, dan tanpa prop itu tampilan sama persis dengan versi saat uji. Tes `tests/e2e/revisi.spec.ts` memeriksa alur B1, B2, pencarian, sorot kelompok, layar sempit, dan memastikan `/` tidak berubah. Saran yang menyangkut instrumen uji (diagram latihan, kriteria eksklusi, responden Persona A) belum diterapkan di formulir `/uji/`.
+
 ## Referensi
 
 Referensi berikut mengikuti daftar pustaka laporan kelompok; tautan dicantumkan sebagai rujukan proyek.
